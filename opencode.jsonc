@@ -1,0 +1,150 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "plan",
+  "instructions": ["docs/mods/PROJECT_STATUS.md"],
+  "references": {
+    "expressive": {
+      "path": "../Expressive-launcher",
+      "description": "Референс системы плагинов. Только чтение исходников и документации."
+    }
+  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "deny" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "opencode", "effect": "allow" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "https://*", "effect": "allow" },
+    { "action": "external_directory", "resource": "~/Projects/Expressive-launcher/*", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "deny" },
+    { "action": "shell", "resource": "git status", "effect": "allow" },
+    { "action": "shell", "resource": "git log", "effect": "allow" },
+    { "action": "shell", "resource": "git diff", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-optional-locks status --short --branch", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-pager log -10 --oneline", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-pager diff --no-ext-diff --no-textconv", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-pager diff --no-ext-diff --no-textconv --cached", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-pager diff --no-ext-diff --no-textconv --stat", "effect": "allow" },
+    { "action": "shell", "resource": "git --no-pager diff --no-ext-diff --no-textconv --check", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-optional-locks status --short --branch", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-pager log -10 --oneline", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-pager diff --no-ext-diff --no-textconv", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-pager diff --no-ext-diff --no-textconv --cached", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-pager diff --no-ext-diff --no-textconv --stat", "effect": "allow" },
+    { "action": "shell", "resource": "C:/Program Files/Git/cmd/git.exe --no-pager diff --no-ext-diff --no-textconv --check", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-optional-locks status --short --branch", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-pager log -10 --oneline", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-pager diff --no-ext-diff --no-textconv", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-pager diff --no-ext-diff --no-textconv --cached", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-pager diff --no-ext-diff --no-textconv --stat", "effect": "allow" },
+    { "action": "shell", "resource": "& 'C:/Program Files/Git/cmd/git.exe' --no-pager diff --no-ext-diff --no-textconv --check", "effect": "allow" }
+  ],
+  "agents": {
+    "plan": {
+      "description": "Обсуждение, творческое соавторство, исследования и оценка вариантов. Только чтение.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "explore", "effect": "allow" }
+      ]
+    },
+    "build": {
+      "description": "Реализация согласованных задач, обычные сборки, тесты и исправления.",
+      "permissions": [
+        { "action": "subagent", "resource": "explore", "effect": "allow" },
+        { "action": "subagent", "resource": "review", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "ask" },
+        { "action": "edit", "resource": "app/src/*", "effect": "allow" },
+        { "action": "edit", "resource": "baselineprofile/src/*", "effect": "allow" },
+        { "action": "edit", "resource": "docs/mods/*.md", "effect": "allow" },
+        { "action": "edit", "resource": "*AndroidManifest.xml", "effect": "ask" },
+        { "action": "edit", "resource": "*/res/xml/*", "effect": "ask" },
+        { "action": "edit", "resource": "*AGENTS.md", "effect": "ask" },
+        { "action": "edit", "resource": "*CLAUDE.md", "effect": "ask" },
+        { "action": "edit", "resource": "*opencode.json*", "effect": "ask" },
+        { "action": "edit", "resource": "*.opencode/*", "effect": "ask" },
+        { "action": "edit", "resource": "*.github/*", "effect": "ask" },
+        { "action": "edit", "resource": "*.gradle*", "effect": "ask" },
+        { "action": "edit", "resource": ".gitignore", "effect": "ask" },
+        { "action": "edit", "resource": "~/Projects/Expressive-launcher", "effect": "deny" },
+        { "action": "edit", "resource": "~/Projects/Expressive-launcher/*", "effect": "deny" },
+        { "action": "shell", "resource": "gh --version", "effect": "allow" },
+        { "action": "shell", "resource": "gh workflow list --repo oysters4ggg-maker/Supernova --all", "effect": "allow" },
+        { "action": "shell", "resource": "gh workflow run build-apk.yml --repo oysters4ggg-maker/Supernova --ref main --raw-field baseline=true", "effect": "allow" },
+        { "action": "shell", "resource": "gh run list --repo oysters4ggg-maker/Supernova --workflow build-apk.yml --event workflow_dispatch --limit 5", "effect": "allow" },
+        { "action": "shell", "resource": "gh run view --repo oysters4ggg-maker/Supernova -- *", "effect": "allow" },
+        { "action": "shell", "resource": "gh run view --repo oysters4ggg-maker/Supernova --log-failed -- *", "effect": "allow" },
+        { "action": "shell", "resource": "gh release create *", "effect": "ask" },
+        { "action": "shell", "resource": "winget install *", "effect": "ask" },
+        { "action": "shell", "resource": "choco install *", "effect": "ask" },
+        { "action": "shell", "resource": "scoop install *", "effect": "ask" }
+      ]
+    },
+    "review": {
+      "mode": "all",
+      "description": "Независимая проверка качества, безопасности, производительности и совместимости с upstream. Только чтение.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "explore": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    }
+  },
+  "policies": [
+    { "action": "tool.use", "resource": "edit:*/Expressive-launcher", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/Expressive-launcher/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.git/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.git", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.git/config", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.git/credentials", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*local/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*local/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*local.properties", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*local.properties", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*keystore.properties", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*keystore.properties", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.keystore", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.keystore", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.jks", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.jks", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.p12", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.p12", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.key", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.key", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.pem", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.pem", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*auth.json", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*auth.json", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*credentials.json", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*credentials.json", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* --amend*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* --force*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* --no-verify*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* reset *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* clean *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* rebase *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* restore *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* checkout *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* branch -d*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push -f*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push * -f*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push * +*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push *:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push *--delete*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:* push *--mirror*", "effect": "deny" },
+    { "action": "tool.use", "resource": "subagent:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "subagent:explore", "effect": "allow" },
+    { "action": "tool.use", "resource": "subagent:review", "effect": "allow" },
+    { "action": "tool.use", "resource": "execute:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "browser:*", "effect": "deny" },
+    { "action": "mcp.use", "resource": "*", "effect": "deny" }
+  ]
+}

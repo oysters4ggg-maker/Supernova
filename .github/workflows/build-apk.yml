@@ -1,0 +1,41 @@
+name: Build debug APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Build the original Supernova v0.3.5 baseline instead of the selected branch
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          # Upstream v0.3.5. Uncheck baseline to build the selected branch at dispatch time.
+          ref: ${{ inputs.baseline && 'a358d1c96914eb8f2a99b753e4768e450d34be39' || github.sha }}
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android build platform
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

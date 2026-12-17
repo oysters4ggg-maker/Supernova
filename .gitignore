@@ -19,3 +19,5 @@ keystore.properties
 # Everything kept out of the public repo: signing keys, release notes,
 # release APKs, marketing images.
 /local/
+# Machine-specific OpenCode permissions; the shared config is /opencode.jsonc.
+/.opencode/opencode.jsonc
