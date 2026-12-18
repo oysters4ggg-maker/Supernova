@@ -1,0 +1,121 @@
+name: Build signed Mods APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: signed-mods-apk
+  cancel-in-progress: false
+
+env:
+  BUILD_TOOLS_VERSION: '36.0.0'
+  MODS_APPLICATION_ID: com.supernova.launcher.mods
+  # Keep the workflow's run counter when changing the pipeline.
+  MODS_VERSION_CODE_BASE: '100000'
+
+jobs:
+  build:
+    if: github.repository == 'oysters4ggg-maker/Supernova' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$BUILD_TOOLS_VERSION"
+      - name: Build unsigned release APK
+        run: |
+          version_code=$((MODS_VERSION_CODE_BASE + GITHUB_RUN_NUMBER))
+          ./gradlew :app:assembleRelease "-PmodsVersionCode=$version_code"
+      - name: Pass unsigned APK to signing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-mods-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    environment: apk-signing
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install signing tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS_VERSION"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unsigned-mods-apk
+          path: unsigned
+      - name: Check APK metadata and align
+        run: |
+          tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+          apk=unsigned/app-release-unsigned.apk
+          version_code=$((MODS_VERSION_CODE_BASE + GITHUB_RUN_NUMBER))
+          badging=$("$tools/aapt2" dump badging "$apk")
+          if ! grep -Fq "package: name='$MODS_APPLICATION_ID' versionCode='$version_code'" <<< "$badging"; then
+            echo "::error::Unexpected application ID or versionCode in unsigned APK"
+            exit 1
+          fi
+          "$tools/zipalign" -P 16 -f 4 "$apk" "$RUNNER_TEMP/mods-aligned.apk"
+      - name: Sign and verify APK
+        env:
+          APK_KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          APK_CERT_SHA256: ${{ vars.APK_CERT_SHA256 }}
+        run: |
+          if [[ -z "$APK_KEYSTORE_BASE64" || -z "$APK_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Missing signing secrets in the apk-signing environment"
+            exit 1
+          fi
+          expected="${APK_CERT_SHA256//:/}"
+          if [[ ! "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::Set APK_CERT_SHA256 to the signing certificate's SHA-256 fingerprint"
+            exit 1
+          fi
+
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/mods-keystore.XXXXXX")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$APK_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset APK_KEYSTORE_BASE64
+
+          apksigner="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          "$apksigner" sign --ks "$keystore" --ks-type PKCS12 \
+            --ks-key-alias supernova-mods \
+            --ks-pass env:APK_KEYSTORE_PASSWORD --key-pass env:APK_KEYSTORE_PASSWORD \
+            --v4-signing-enabled false --out Supernova-Mods.apk "$RUNNER_TEMP/mods-aligned.apk"
+          unset APK_KEYSTORE_PASSWORD
+          actual=$("$apksigner" verify --print-certs Supernova-Mods.apk |
+            sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: //p')
+          if [[ "${actual,,}" != "${expected,,}" ]]; then
+            echo "::error::The APK was not signed by the expected certificate"
+            exit 1
+          fi
+      - name: Upload signed APK for download
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: Supernova-Mods.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

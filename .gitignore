@@ -16,6 +16,7 @@ output-metadata.json
 keystore.properties
 *.jks
 *.keystore
+*.p12
 # Everything kept out of the public repo: signing keys, release notes,
 # release APKs, marketing images.
 /local/
