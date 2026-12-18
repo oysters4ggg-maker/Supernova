@@ -20,15 +20,24 @@ val keystoreProperties = Properties().apply {
         ?.inputStream()?.use(::load)
 }
 
+// Local builds keep the upstream code; the signed workflow supplies the fork's update code.
+val modsVersionCode = providers.gradleProperty("modsVersionCode").map { value ->
+    val code = value.toIntOrNull()
+    require(code != null && code in 1..2_100_000_000) {
+        "modsVersionCode must be an integer from 1 to 2100000000"
+    }
+    code
+}
+
 android {
     namespace = "com.supernova.launcher"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.supernova.launcher"
+        applicationId = "com.supernova.launcher.mods"
         minSdk = 28
         targetSdk = 36
-        versionCode = 35
+        versionCode = modsVersionCode.getOrElse(35)
         versionName = "v0.3.5"
         // For app/src/androidTest (SmokeTest): read its warning before
         // running it on a phone in use.
