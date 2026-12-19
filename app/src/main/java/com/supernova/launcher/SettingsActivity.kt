@@ -53,6 +53,7 @@ import com.supernova.launcher.gesture.GestureAction
 import com.supernova.launcher.gesture.GestureBinding
 import com.supernova.launcher.gesture.GestureDefaults
 import com.supernova.launcher.gesture.HomeButtonAction
+import com.supernova.launcher.mods.integration.ModsSettings
 import com.supernova.launcher.notification.SupernovaNotificationListener
 import com.supernova.launcher.ui.Animations
 import com.supernova.launcher.ui.ChoiceMenu
@@ -92,6 +93,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.Factory(appGraph) }
+    private lateinit var modsSettings: ModsSettings
     // Folder icons for a tab's Select apps.
     private val itemIcons by lazy { com.supernova.launcher.ui.ItemIcons(this, viewModel) }
 
@@ -422,6 +424,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        modsSettings = ModsSettings(this, appGraph.mods, viewModel)
         com.supernova.launcher.ui.DialogDims.drawDims(theme)
         appliedAccent = ThemeEngine.applySettingsAccent(this, viewModel.state.value.prefs)
         appliedText = com.supernova.launcher.ui.theme.CustomAccent.settingsText(this, viewModel.state.value.prefs)
@@ -1109,9 +1112,18 @@ class SettingsActivity : AppCompatActivity() {
                 if (label == R.string.settings_group_app && AppLanguage.offered) add(languageLink())
                 members.forEach { add(sectionLink(it)) }
             }
+            add(modsLink())
             add(restartLink())
         }
     }
+
+    private fun modsLink(): SettingItem.SectionLink =
+        SettingItem.SectionLink(
+            R.string.mods_title,
+            icon = R.drawable.ic_settings_labs,
+            subtitle = { getString(R.string.mods_subtitle) },
+            onClick = modsSettings::show
+        )
 
     // Last in the App card, under Labs (#293): a launcher is hard to
     // restart from outside, so the root list offers it directly.

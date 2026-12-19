@@ -24,7 +24,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
-class LauncherRepository(private val context: Context) {
+class LauncherRepository(
+    private val context: Context,
+    private val extraOccupiedPageIds: suspend (LauncherModel) -> Set<String> = { emptySet() }
+) {
 
     // encodeDefaults keeps schema fields (version, userSerial, ...) present in
     // persisted JSON even when they equal their defaults, so migrations can
@@ -56,7 +59,7 @@ class LauncherRepository(private val context: Context) {
     // Nothing is ever written over it (mutate), so installing a build that
     // can read it brings it back; a copy is kept in files/ as well.
     private fun decode(raw: String?): LauncherModel? {
-        if (raw == null) return LauncherModel(version = CURRENT_MODEL_VERSION)
+        if (raw == null) return LauncherModel(version = CURRENT_MODEL_VERSION).withWorkspacePageIds()
         val cached = lastDecoded?.takeIf { it.first == raw }?.second
         return cached ?: decodeDocument(raw)?.also { lastDecoded = raw to it }
     }
@@ -73,7 +76,7 @@ class LauncherRepository(private val context: Context) {
                 }
             }
             .getOrNull()
-            ?.let(ModelMigrations::migrate)
+            ?.let { ModelMigrations.migrate(it).withWorkspacePageIds() }
     }
 
     // The retired folder A-Z setting (StoreKeys.retiredFolderSortAz): left
@@ -667,6 +670,7 @@ class LauncherRepository(private val context: Context) {
             current.copy(
                 pageCount = shown + 1,
                 defaultPage = current.defaultPage + 1,
+                workspacePageIds = listOf(newWorkspacePageId()) + current.workspacePageIds,
                 items = current.items.map {
                     if (it.container == ContainerType.WORKSPACE) it.copy(page = it.page + 1) else it
                 }
@@ -683,6 +687,7 @@ class LauncherRepository(private val context: Context) {
             removed = true
             current.copy(
                 pageCount = current.pageCount - 1,
+                workspacePageIds = current.workspacePageIds.filterIndexed { index, _ -> index != page },
                 defaultPage = (if (current.defaultPage > page) current.defaultPage - 1 else current.defaultPage)
                     .coerceIn(0, current.pageCount - 2),
                 items = current.items.map {
@@ -715,7 +720,11 @@ class LauncherRepository(private val context: Context) {
     suspend fun removeEmptyPages(keep: Set<Int>): List<Int> {
         var removed = emptyList<Int>()
         mutate { current ->
-            removed = emptyPagesToRemove(current, keep)
+            val occupied = extraOccupiedPageIds(current)
+            val extraPages = current.workspacePageIds.indices.filterTo(mutableSetOf()) {
+                current.workspacePageIds[it] in occupied
+            }
+            removed = emptyPagesToRemove(current, keep, extraPages)
             withoutPages(current, removed)
         }
         return removed
@@ -734,6 +743,7 @@ class LauncherRepository(private val context: Context) {
             }
             current.copy(
                 defaultPage = remap(current.defaultPage),
+                workspacePageIds = current.reorderedWorkspacePageIds(from, to),
                 items = current.items.map {
                     if (it.container == ContainerType.WORKSPACE) it.copy(page = remap(it.page)) else it
                 }
@@ -1062,7 +1072,8 @@ class LauncherRepository(private val context: Context) {
         val payload = BackupPayload(
             exportedAtEpochMs = System.currentTimeMillis(),
             model = modelFlow.first().copy(
-                items = converted.items, pageCount = converted.pageCount, defaultPage = converted.defaultPage
+                items = converted.items, pageCount = converted.pageCount, defaultPage = converted.defaultPage,
+                workspacePageIds = emptyList()
             ),
             prefs = converted.prefs
         )
@@ -1114,7 +1125,7 @@ class LauncherRepository(private val context: Context) {
         lock.withLock {
             context.supernovaStore.edit { prefs ->
                 if (snapshotFirst) snapshotBeforeReplace(prefs)
-                prefs[StoreKeys.model] = json.encodeToString(model)
+                prefs[StoreKeys.model] = json.encodeToString(model.withWorkspacePageIds(legacy = false))
                 LauncherPreferences.writeAll(prefs, restoredPrefs)
                 prefs.remove(StoreKeys.retiredFolderSortAz)
             }
@@ -1152,7 +1163,9 @@ class LauncherRepository(private val context: Context) {
         lock.withLock {
             context.supernovaStore.edit { target ->
                 snapshotBeforeReplace(target)
-                target[StoreKeys.model] = json.encodeToString(LauncherModel(version = CURRENT_MODEL_VERSION))
+                target[StoreKeys.model] = json.encodeToString(
+                    LauncherModel(version = CURRENT_MODEL_VERSION).withWorkspacePageIds(legacy = false)
+                )
                 LauncherPreferences.writeAll(target, fresh)
             }
         }
@@ -1313,7 +1326,7 @@ class LauncherRepository(private val context: Context) {
     // with the layout or, when the layout doesn't change, not at all.
     private suspend fun mutate(
         groups: ((List<DrawerGroup>) -> List<DrawerGroup>)? = null,
-        block: (LauncherModel) -> LauncherModel
+        block: suspend (LauncherModel) -> LauncherModel
     ) {
         withContext(Dispatchers.Default) {
             lock.withLock {
@@ -1323,7 +1336,7 @@ class LauncherRepository(private val context: Context) {
                 val next = AppItemEdits.stampNew(current, LargeIcons.withSmallIconsOffDesktop(block(current)))
                 if (next == current) return@withLock
                 context.supernovaStore.edit { prefs ->
-                    prefs[StoreKeys.model] = json.encodeToString(next)
+                    prefs[StoreKeys.model] = json.encodeToString(next.withWorkspacePageIds())
                     if (groups != null) LauncherPreferences.editDrawerGroups(prefs, groups)
                 }
             }
@@ -1359,8 +1372,11 @@ class LauncherRepository(private val context: Context) {
         // (the one in view, being filled) are never taken; when one of them is
         // empty it is the one, and every other empty page goes. Otherwise the
         // last empty page stays and the ones before it go.
-        internal fun emptyPagesToRemove(model: LauncherModel, keep: Set<Int>): List<Int> {
-            val occupied = model.items.filter { it.container == ContainerType.WORKSPACE }.map { it.page }.toSet()
+        internal fun emptyPagesToRemove(
+            model: LauncherModel, keep: Set<Int>, extraOccupied: Set<Int> = emptySet()
+        ): List<Int> {
+            val occupied = model.items.filter { it.container == ContainerType.WORKSPACE }.map { it.page }.toSet() +
+                extraOccupied
             // The pager shows a page for every item, whatever pageCount says.
             val count = maxOf(model.pageCount, (occupied.maxOrNull() ?: -1) + 1)
             val empty = (0 until count).filter { it !in occupied }
@@ -1378,6 +1394,7 @@ class LauncherRepository(private val context: Context) {
             fun shifted(page: Int) = page - pages.count { it < page }
             return model.copy(
                 pageCount = (count - pages.size).coerceAtLeast(1),
+                workspacePageIds = model.withWorkspacePageIds().workspacePageIds.filterIndexed { i, _ -> i !in pages },
                 defaultPage = shifted(model.defaultPage).coerceIn(0, (count - pages.size - 1).coerceAtLeast(0)),
                 items = model.items.map {
                     if (it.container == ContainerType.WORKSPACE) it.copy(page = shifted(it.page)) else it
