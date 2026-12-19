@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mods_title" translatable="false">Mods</string>
+    <string name="mods_subtitle">Local GIF widgets on your desktop</string>
+    <string name="mods_turn_on">Enable Mods</string>
+    <string name="mods_gif_list">GIF widgets</string>
+    <string name="mods_add_gif">Add GIF</string>
+    <string name="mods_gif">GIF widget</string>
+    <string name="mods_gif_actions">Actions for %1$s</string>
+    <string name="mods_choose_page">Choose a desktop page</string>
+    <string name="mods_page">Page %1$d</string>
+    <string name="mods_page_removed">Page removed</string>
+    <string name="mods_page_blocked">%1$s · Needs a free spot</string>
+    <string name="mods_move_gif">Move to a page</string>
+    <string name="mods_replace_gif">Replace file</string>
+    <string name="mods_remove_gif">Remove GIF widget</string>
+    <string name="mods_edit_gif">Edit</string>
+    <string name="mods_apply_edit">Apply</string>
+    <string name="mods_no_room">No free spot for the GIF on the selected page, or the page limit has been reached.</string>
+    <string name="mods_spot_blocked">The GIF does not fit here or overlaps another item.</string>
+    <string name="mods_not_ready">The home screen is loading. Try again in a moment.</string>
+    <string name="mods_placed">GIF saved on the selected page.</string>
+    <string name="mods_replaced">The GIF file was replaced.</string>
+    <string name="mods_gif_too_large">GIF is too large. Choose a smaller file (up to 8 MiB and 8 megapixels, no side over 4096 pixels).</string>
+    <string name="mods_not_gif">Choose a GIF image.</string>
+    <string name="mods_file_error">Could not open or save the GIF. Check access or choose another file in Mods settings.</string>
+    <string name="mods_save_error">Could not save the GIF widget change.</string>
+</resources>

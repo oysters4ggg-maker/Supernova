@@ -6,6 +6,7 @@ import com.supernova.launcher.data.AppCatalog
 import com.supernova.launcher.data.IconPackRepository
 import com.supernova.launcher.data.LauncherPreferences
 import com.supernova.launcher.data.LauncherRepository
+import com.supernova.launcher.mods.ModsStore
 
 // The app's one instance of each service, built on first use and held by
 // SupernovaApp for the life of the process. The launcher, Settings and the
@@ -19,9 +20,10 @@ import com.supernova.launcher.data.LauncherRepository
 // what they need through their constructors.
 class AppGraph(val application: Application) {
     val preferences: LauncherPreferences by lazy { LauncherPreferences(application) }
-    val repository: LauncherRepository by lazy { LauncherRepository(application) }
+    val repository: LauncherRepository by lazy { LauncherRepository(application) { mods.occupiedPages(it) } }
     val iconPacks: IconPackRepository by lazy { IconPackRepository(application) }
     val catalog: AppCatalog by lazy { AppCatalog(application, iconPacks) }
+    internal val mods: ModsStore by lazy { ModsStore(application) }
 }
 
 val Context.appGraph: AppGraph

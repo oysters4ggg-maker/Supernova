@@ -92,6 +92,8 @@ import com.supernova.launcher.gesture.GestureDefaults
 import com.supernova.launcher.gesture.HomeButtonAction
 import com.supernova.launcher.gesture.HomeGestureDetector
 import com.google.android.material.snackbar.Snackbar
+import com.supernova.launcher.mods.integration.GifWorkspaceEditor.TouchRoute
+import com.supernova.launcher.mods.integration.ModsWorkspace
 import com.supernova.launcher.notification.SupernovaNotificationListener
 import com.supernova.launcher.ui.Animations
 import com.supernova.launcher.ui.AppEditSheet
@@ -154,6 +156,7 @@ class LauncherActivity :
     com.supernova.launcher.ui.VoiceSearch.Host {
 
     private lateinit var binding: ActivityLauncherBinding
+    private lateinit var modsWorkspace: ModsWorkspace
     private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.Factory(appGraph) }
 
     override lateinit var workspaceAdapter: WorkspacePagerAdapter
@@ -732,7 +735,7 @@ class LauncherActivity :
                 // A query typed in the drawer goes first: the full list
                 // comes back, and the next Back closes the drawer.
                 ::drawer.isInitialized && drawer.isExpanded -> if (!drawer.clearQuery()) drawer.hide()
-                else -> Unit
+                else -> modsWorkspace.cancelEdit()
             }
         }
 
@@ -743,6 +746,10 @@ class LauncherActivity :
         setupDock()
         drag = LiveDragController(binding, viewModel, host = this, drops = workspaceDrops)
         setupEditMode()
+        modsWorkspace = ModsWorkspace(
+            this, binding, appGraph.mods, viewModel, workspaceAdapter, ::modsDesktopInFront
+        )
+        modsWorkspace.requestEdit(intent)
         observeState()
         maybeShowOnboarding()
         widgets.adoptRestoredIdsAndSweep()
@@ -807,6 +814,7 @@ class LauncherActivity :
         activeFolderPopup?.dismiss(animate = false)
         activeFolderPopup = null
         widgets.dismissResizeFrame()
+        modsWorkspace.cancelEdit()
         if (desktopPreviews.isShowing) desktopPreviews.dismiss(instant = true)
         // Edit mode's page zoom, sheet height and chip row were all worked
         // out for the old window; left open, the page sat off-centre under
@@ -1169,9 +1177,7 @@ class LauncherActivity :
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        // Ahead of every route below: it has to see each stream's lift.
-        if (::binding.isInitialized) pageSwipeGuard.onTouch(ev)
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onPress()
+        routeInitialTouch(ev)?.let { return it }
         if (::pageDrag.isInitialized && pageDrag.isActive) {
             pageDrag.onTouch(ev)
             return true
@@ -1260,6 +1266,18 @@ class LauncherActivity :
         gestureDetector.onTouchEvent(ev)
         if (gestureDetector.takeSwipedMidStream()) return takeStreamForSwipe(ev)
         return trackDockSwipe(ev) || super.dispatchTouchEvent(ev)
+    }
+
+    private fun routeInitialTouch(ev: MotionEvent): Boolean? {
+        // Ahead of every route: the guard has to see each stream's lift.
+        if (::binding.isInitialized) pageSwipeGuard.onTouch(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onPress()
+        val route = if (::modsWorkspace.isInitialized) modsWorkspace.editor.routeTouch(ev) else TouchRoute.PASS
+        return when (route) {
+            TouchRoute.EDIT -> true
+            TouchRoute.CONTROLS -> super.dispatchTouchEvent(ev)
+            TouchRoute.PASS -> null
+        }
     }
 
     // The drawer pull's stream, from the move that started it to the lift.
@@ -3059,7 +3077,7 @@ class LauncherActivity :
         keepPage: Boolean = false,
         animateFolder: Boolean = animate
     ): Boolean {
-        var closed = false
+        var closed = modsWorkspace.cancelEdit()
         homeMenuDialog?.let {
             it.dismiss()
             closed = true
@@ -3111,6 +3129,12 @@ class LauncherActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.hasExtra(ModsWorkspace.EXTRA_EDIT_GIF)) {
+            com.supernova.launcher.ui.OpenDialogs.dismissAll(this)
+            resetToHome(animate = false, keepDrawer = false, keepPage = true)
+            modsWorkspace.requestEdit(intent)
+            return
+        }
         // Settings' Add card chose a widget: the feed opens and the picker
         // comes up over it (only the launcher can bind one).
         if (intent.getBooleanExtra(EXTRA_ADD_FEED_WIDGET, false)) {
@@ -5651,7 +5675,13 @@ class LauncherActivity :
         // while the frame is up: that left the page with no listener once the
         // frame was gone, and a tap no longer closed edit mode.
         if (widgets.dismissResizeFrame()) return
-        if (editMode.isOpen) editMode.exit()
+        if (editMode.isOpen) editMode.exit() else modsWorkspace.cancelEdit()
+    }
+
+    private fun modsDesktopInFront(): Boolean {
+        val panelOpen = drawer.isVisible || search.isOpen || feed.isOpen
+        val editing = editMode.isOpen || desktopPreviews.isShowing || drag.isActive
+        return !panelOpen && !editing && binding.workspacePager.alpha > 0f
     }
 
     // Empty-home actions: Widgets, Wallpapers, Settings. Page

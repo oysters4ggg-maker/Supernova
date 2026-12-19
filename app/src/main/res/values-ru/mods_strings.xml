@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mods_subtitle">Локальные GIF-виджеты на рабочем столе</string>
+    <string name="mods_turn_on">Включить Mods</string>
+    <string name="mods_gif_list">GIF-виджеты</string>
+    <string name="mods_add_gif">Добавить GIF</string>
+    <string name="mods_gif">GIF-виджет</string>
+    <string name="mods_gif_actions">Действия для %1$s</string>
+    <string name="mods_choose_page">Выберите страницу рабочего стола</string>
+    <string name="mods_page">Страница %1$d</string>
+    <string name="mods_page_removed">Страница удалена</string>
+    <string name="mods_page_blocked">%1$s · Нужно свободное место</string>
+    <string name="mods_move_gif">Переместить на страницу</string>
+    <string name="mods_replace_gif">Заменить файл</string>
+    <string name="mods_remove_gif">Удалить GIF-виджет</string>
+    <string name="mods_edit_gif">Редактировать</string>
+    <string name="mods_apply_edit">Применить</string>
+    <string name="mods_no_room">На выбранной странице нет свободного места или достигнут лимит GIF.</string>
+    <string name="mods_spot_blocked">GIF не помещается здесь или перекрывает другой элемент.</string>
+    <string name="mods_not_ready">Рабочий стол загружается. Попробуйте через секунду.</string>
+    <string name="mods_placed">GIF сохранён на выбранной странице.</string>
+    <string name="mods_replaced">Файл GIF заменён.</string>
+    <string name="mods_gif_too_large">GIF слишком большой. Выберите файл до 8 МиБ и 8 мегапикселей, не более 4096 пикселей по любой стороне.</string>
+    <string name="mods_not_gif">Выберите изображение в формате GIF.</string>
+    <string name="mods_file_error">Не удалось открыть или сохранить GIF. Проверьте доступ или выберите другой файл в настройках Mods.</string>
+    <string name="mods_save_error">Не удалось сохранить изменение GIF-виджета.</string>
+</resources>
